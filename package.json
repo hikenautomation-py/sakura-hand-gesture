@@ -1,0 +1,17 @@
+{
+  "name": "sakura-gesture",
+  "version": "0.1.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node server.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "three": "^0.187.0"
+  }
+}

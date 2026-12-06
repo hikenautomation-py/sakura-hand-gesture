@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#07040a" />
+    <title>桜 Sakura Gesture · hand-tracked petals</title>
+    <meta
+      name="description"
+      content="Kelopak sakura 3D yang mengikuti gesture tanganmu. MediaPipe hand tracking + three.js."
+    />
+    <link rel="stylesheet" href="./vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="backdrop"></div>
+    <canvas id="scene"></canvas>
+    <div class="vignette"></div>
+
+    <header class="brand">
+      <div class="mark">桜</div>
+      <div class="brand-text">
+        <h1>Sakura <span>Gesture</span></h1>
+        <p>petal swarm · hand tracking</p>
+      </div>
+    </header>
+
+    <div class="top-right">
+      <div class="pill" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Menyiapkan…</span></div>
+      <button
+        class="pill pill-btn"
+        id="pauseBtn"
+        type="button"
+        aria-pressed="false"
+        title="Bekukan semua gerak kelopak"
+      >
+        <span class="glyph" aria-hidden="true">❚❚</span><span id="pauseText">Jeda</span>
+      </button>
+      <div class="preview" id="preview">
+        <video id="cam" width="640" height="480" playsinline muted aria-hidden="true"></video>
+        <canvas id="camOverlay"></canvas>
+        <span class="preview-tag">landmark</span>
+      </div>
+      <div class="fps" id="fps">-- fps</div>
+    </div>
+
+    <main id="main">
+      <aside class="gesture-card" id="gestureCard">
+        <div class="g-icon" id="gIcon" aria-hidden="true"></div>
+        <div class="name" id="gName">Menunggu Tangan</div>
+        <p class="desc" id="gDesc">Angkat tangan ke kamera. Kelopak sakura akan mengikuti.</p>
+        <div class="meter"><i id="gMeter"></i></div>
+      </aside>
+
+      <nav class="dock" id="dock" aria-label="Pilih gestur"></nav>
+
+      <div class="hints" id="hints">
+        <div><b>0-7</b> gestur</div>
+        <div><b>A</b> otomatis</div>
+        <div><b>D</b> demo</div>
+        <div><b>H</b> kerangka</div>
+        <div><b>C</b> kamera</div>
+        <div><b>T</b> ajari gestur</div>
+        <div><b>P</b> jeda</div>
+      </div>
+    </main>
+
+    <div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+      <div class="intro-card">
+        <div class="intro-watermark" aria-hidden="true">桜</div>
+        <div class="intro-kanji">桜</div>
+        <h2 id="introTitle">Kelopak yang <em>mengikuti</em> tanganmu</h2>
+        <p class="intro-lead">
+          Ribuan kelopak sakura 3D menari di udara. Tanganmu, dibaca langsung di browser lewat
+          MediaPipe, menentukan bentuknya.
+        </p>
+
+        <div class="gesture-list" id="gestureList"></div>
+
+        <div class="actions">
+          <button class="primary" id="btnCam"><span>Nyalakan Kamera</span></button>
+          <button class="ghost" id="btnDemo">Lihat Demo</button>
+        </div>
+        <p class="fine" id="introNote">
+          Genggam untuk mengunci inti sakura yang bernapas: mengembang dan mengecil pelan.
+          Bentuk hati untuk merasakan denyutnya, lalu buka semua jari: kawanan kelopak meledak
+          dan menyebar. Bila gestur sering tertukar, tekan <b>T</b> untuk mengajari sistem
+          dengan pose milikmu. Video diproses sepenuhnya di perangkatmu.
+        </p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

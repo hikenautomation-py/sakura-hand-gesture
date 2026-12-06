@@ -1,0 +1,9 @@
+* text=auto
+
+# Biner: tugas MediaPipe, modul WASM, font, dan tangkapan layar tidak boleh
+# diubah baris barunya oleh git.
+*.task binary
+*.wasm binary
+*.woff2 binary
+*.png binary
+*.jpg binary

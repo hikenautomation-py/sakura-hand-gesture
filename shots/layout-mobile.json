@@ -1,0 +1,122 @@
+{
+ "idle": {
+  "x": [
+   43,
+   333
+  ],
+  "y": [
+   298,
+   446
+  ],
+  "off": 0,
+  "bottomPct": 45.1,
+  "topPct": 36.7,
+  "leftPct": 11.3,
+  "rightPct": 11.2
+ },
+ "orbit": {
+  "x": [
+   -57,
+   530
+  ],
+  "y": [
+   99,
+   623
+  ],
+  "off": 547,
+  "bottomPct": 23.3,
+  "topPct": 12.2,
+  "leftPct": -15.1,
+  "rightPct": -41.4
+ },
+ "comet": {
+  "x": [
+   174,
+   416
+  ],
+  "y": [
+   186,
+   290
+  ],
+  "off": 369,
+  "bottomPct": 64.2,
+  "topPct": 22.9,
+  "leftPct": 46.5,
+  "rightPct": -11
+ },
+ "heart": {
+  "x": [
+   90,
+   724
+  ],
+  "y": [
+   104,
+   694
+  ],
+  "off": 1020,
+  "bottomPct": 14.5,
+  "topPct": 12.9,
+  "leftPct": 24.1,
+  "rightPct": -93.2
+ },
+ "beam": {
+  "x": [
+   136,
+   309
+  ],
+  "y": [
+   -555,
+   231
+  ],
+  "off": 1289,
+  "bottomPct": 71.6,
+  "topPct": -68.3,
+  "leftPct": 36.3,
+  "rightPct": 17.7
+ },
+ "core": {
+  "x": [
+   166,
+   692
+  ],
+  "y": [
+   66,
+   585
+  ],
+  "off": 977,
+  "bottomPct": 27.9,
+  "topPct": 8.2,
+  "leftPct": 44.4,
+  "rightPct": -84.5
+ },
+ "ring": {
+  "x": [
+   120,
+   717
+  ],
+  "y": [
+   92,
+   603
+  ],
+  "off": 872,
+  "bottomPct": 25.7,
+  "topPct": 11.3,
+  "leftPct": 31.9,
+  "rightPct": -91.3
+ },
+ "vortex": {
+  "x": [
+   251,
+   604
+  ],
+  "y": [
+   43,
+   635
+  ],
+  "off": 1041,
+  "bottomPct": 21.7,
+  "topPct": 5.3,
+  "leftPct": 66.9,
+  "rightPct": -61
+ }
+}
