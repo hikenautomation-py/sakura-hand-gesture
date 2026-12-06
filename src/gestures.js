@@ -49,7 +49,7 @@ export const GESTURE_INFO = {
   [G.HEART]: {
     jp: '恋心',
     name: 'Hati Kecil',
-    desc: 'Ibu jari & telunjuk bertemu, kelopak membentuk hati yang berdenyut.',
+    desc: 'Ujung telunjuk menyilang melewati ibu jari, kelopak membentuk hati yang berdenyut.',
     key: '3',
   },
   [G.BEAM]: {
@@ -93,11 +93,23 @@ export const GESTURE_INFO = {
  */
 export const T = {
   pinch: 0.34,
+  // Real finger hearts are not the near-zero pinch of the synthetic poses:
+  // measured on photos of an actual hand (tools/refs/landmarks.json), the tips
+  // sit 0.30-0.46 palm widths apart, mostly because MediaPipe's z for two
+  // crossing fingers is noisy. A loose pinch is only accepted when the index
+  // tip visibly crosses over the thumb tip (see `crossOver`), which is what a
+  // thumbs-up whose folded index gets read as extended does not have.
+  deepPinch: 0.5,
   twoFingerGap: 0.55,
   indexReach: 1.65,
   thumbStraight: 0.66,
   fingerStraight: 0.8,
   thumbOut: 1.0,
+  // A pointing index points away from the wrist, roughly along the palm's long
+  // axis. A fist whose knuckles face the camera can fool the straightness test
+  // into calling the folded index "extended"; that fake index sticks out
+  // sideways from the palm, 80-90 degrees off the metacarpal.
+  indexAlongPalm: 55,
 };
 
 const TIP = [4, 8, 12, 16, 20];
@@ -109,6 +121,29 @@ function d(a, b, aspect) {
   const dy = a.y - b.y;
   const dz = (a.z - b.z) * aspect;
   return Math.hypot(dx, dy, dz);
+}
+
+/** Landmark difference (b - a) in the same units d() uses. */
+function sub(a, b, aspect) {
+  return { x: (b.x - a.x) * aspect, y: b.y - a.y, z: (b.z - a.z) * aspect };
+}
+
+function dot(a, b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+function unit(v) {
+  const len = Math.hypot(v.x, v.y, v.z);
+  if (len < 1e-6) return null;
+  return { x: v.x / len, y: v.y / len, z: v.z / len };
+}
+
+/** Angle between two vectors, in degrees. */
+function angleBetween(a, b) {
+  const ua = unit(a);
+  const ub = unit(b);
+  if (!ua || !ub) return 0;
+  return (Math.acos(Math.max(-1, Math.min(1, dot(ua, ub)))) * 180) / Math.PI;
 }
 
 function chainLength(lm, indices, aspect) {
@@ -213,13 +248,30 @@ export function classify(lm, aspect = 1) {
   const thumbReach = d(lm[4], wrist, aspect) / palmSize;
   const thumbIndexGap = d(lm[4], lm[5], aspect) / palmSize;
 
+  // Does the index tip reach *past* the thumb tip along the thumb? In a finger
+  // heart the two tips cross, so yes; in a thumbs-up the folded index stops
+  // behind the thumb tip. Palm widths, so it is scale free.
+  const thumbAxis = unit(sub(lm[2], lm[4], aspect));
+  const crossOver = thumbAxis
+    ? dot(sub(lm[4], lm[8], aspect), thumbAxis) / palmSize
+    : -1;
+  // How far the index points away from the palm's long axis (wrist -> middle
+  // MCP). A real pointing index stays close to it; a folded index misread as
+  // straight sticks out sideways.
+  const indexPalmAngle = angleBetween(
+    sub(lm[5], lm[8], aspect),
+    sub(lm[0], lm[5], aspect),
+  );
+
   const [thumb, index, middle, ring, pinky] = ext;
   const othersCurled = !middle && !ring && !pinky;
   const othersOpen = middle && ring && pinky;
   const pinching = pinch < T.pinch;
+  const heartPinch = pinching || (pinch < T.deepPinch && crossOver > 0);
   // A clenched index stays close to the palm even when the thumb tip grazes it.
   const indexOut = indexReach > T.indexReach;
   const thumbOutFlag = thumb && thumbOut > T.thumbOut;
+  const pointing = index && indexPalmAngle < T.indexAlongPalm;
 
   let id = G.IDLE;
   let score = 0;
@@ -228,10 +280,16 @@ export function classify(lm, aspect = 1) {
     // OK sign: thumb/index touching, three fingers up.
     id = G.RING;
     score = 1 - pinch / T.pinch;
-  } else if (pinching && othersCurled && indexOut) {
-    // Finger heart: the thumb and index tips meet *away* from the palm.
+  } else if (heartPinch && othersCurled && indexOut) {
+    // Finger heart: the thumb and index tips meet *away* from the palm, and on
+    // a loose pinch they have to actually cross.
     id = G.HEART;
-    score = 1 - pinch / T.pinch;
+    // Confidence: how tight the pinch is, or how far the tips cross (a loose
+    // pinch that visibly crosses is a better heart than a grazing one).
+    score = Math.max(
+      1 - Math.min(1, pinch / T.deepPinch),
+      Math.min(1, crossOver / 0.1),
+    );
   } else if (index && middle && !ring && !pinky) {
     if (twoFingerGap < T.twoFingerGap) {
       id = G.COMET;
@@ -240,18 +298,14 @@ export function classify(lm, aspect = 1) {
       id = G.VORTEX;
       score = Math.min(1, twoFingerGap / T.twoFingerGap - 0.3);
     }
-  } else if (index && !middle && !ring && !pinky) {
+  } else if (pointing && !middle && !ring && !pinky) {
     id = G.BEAM;
     score = 1 - (straight[2] + straight[3] + straight[4]) / 3;
-  } else if (!index && !middle && !ring && !pinky) {
-    if (thumbOutFlag) {
-   // Thumbs-up reads as "core rising", close enough, keep one core state.
-      id = G.CORE;
-      score = Math.min(1, thumbOut - T.thumbOut);
-    } else {
-      id = G.CORE;
-      score = 0.6;
-    }
+  } else if (!middle && !ring && !pinky) {
+    // Closed palm. Either a fist or a thumbs-up whose folded index was read as
+    // extended; both belong in the core formation.
+    id = G.CORE;
+    score = thumbOutFlag ? Math.min(1, thumbOut - T.thumbOut) : 0.6;
   } else if (index && middle && ring && pinky) {
     id = G.ORBIT;
     score = Math.min(1, (fingerSpread - 0.7) * 2 + 0.4);
@@ -271,6 +325,8 @@ export function classify(lm, aspect = 1) {
     thumbReach,
     thumbIndexGap,
     palmSize,
+    crossOver,
+    indexPalmAngle,
   };
 
   // A taught model gets the last word: it only re-labels poses that sit closer

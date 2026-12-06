@@ -2,3 +2,7 @@ node_modules/
 .DS_Store
 *.log
 /final/
+
+# foto referensi pribadi (hanya untuk kalibrasi lokal); landmark-nya sudah
+# dibekukan di test/fixtures/real-hand-landmarks.json
+tools/refs/*.jpg

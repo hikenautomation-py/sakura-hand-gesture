@@ -10,7 +10,7 @@ dan angka mana yang boleh diubah kalau ingin terasa berbeda.
 | `IDLE` (0) | tidak ada tangan terdeteksi | Saturnus: cincin miring + bola berputar | spin lambat | tengah halaman |
 | `ORBIT` (1) | lima jari terbuka | kelopak menyebar memenuhi bingkai | napas tipis | telapak |
 | `COMET` (2) | telunjuk dan jari tengah rapat | ekor komet mengikuti jejak jari | napas tipis | ujung jari |
-| `HEART` (3) | ibu jari dan telunjuk bertemu | hati | **denyut** 54 BPM | telapak + 0.05 |
+| `HEART` (3) | ujung telunjuk menyilang melewati ujung ibu jari | hati | **denyut** 54 BPM | telapak + 0.05 |
 | `BEAM` (4) | telunjuk menunjuk | berkas cahaya memanjang | napas tipis | ujung jari |
 | `CORE` (5) | tangan mengepal | inti padat | **napas** 4.6 s | telapak |
 | `RING` (6) | gestur OK | cincin mengembang | napas tipis | telapak |
@@ -21,9 +21,16 @@ dikumpulkan di objek `T` di berkas yang sama. Ringkasan yang penting:
 
 - gestur OK dan gestur hati sama-sama mempertemukan ibu jari dan telunjuk, jadi
   pembedanya adalah jari lain: OK melengkung, hati tiga jari berdiri,
+- gestur hati tidak menuntut ujung jari benar-benar menempel. Di foto tangan
+  sungguhan jaraknya 0.30-0.46 lebar telapak (`test/fixtures/real-hand-landmarks.json`),
+  jadi pinch renggang (`pinch < T.deepPinch`) diterima asalkan ujung telunjuk
+  melewati ujung ibu jari (`crossOver > 0`) — itulah yang membedakannya dari
+  kepalan dengan telunjuk terlipat,
 - telunjuk menunjuk dibedakan dari dua jari rapat lewat sudut lipatan jari tengah,
 - gestur mengepal dikenali dari semua ujung jari dekat telapak, bukan dari
-  kepalan visual.
+  kepalan visual. Telunjuk yang terlipat tapi terbaca "lurus" juga ditolak
+  sebagai `BEAM` kalau arahnya menyimpang >55° dari sumbu telapak
+  (`indexPalmAngle`), karena itu tanda buku jari menghadap kamera.
 
 ## Satu gestur, satu ritme
 

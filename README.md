@@ -39,7 +39,7 @@ Tanpa kamera: **Lihat Demo** menjalankan gestur otomatis.
 | 0 | tidak ada tangan | planet Saturnus: cincin miring + bola berputar | 待機 Menunggu Tangan | telapak terbuka |
 | 1 | lima jari terbuka | kelopak menyebar memenuhi bingkai | 満開 Sakura Menyebar | lingkaran kelopak |
 | 2 | telunjuk + jari tengah rapat | komet, ekor mengikuti gerak jari | 花吹雪 Komet Sakura | komet berekor |
-| 3 | ibu jari + telunjuk bertemu | hati yang berdenyut | 恋心 Hati Kecil | hati |
+| 3 | ibu jari + telunjuk menyilang (ujung telunjuk melewati ujung ibu jari) | hati yang berdenyut | 恋心 Hati Kecil | hati |
 | 4 | telunjuk menunjuk | berkas cahaya memanjang | 光条 Berkas Cahaya | sinar |
 | 5 | tangan mengepal | inti padat yang bernapas | 花芯 Inti Kelopak | inti + halo |
 | 6 | gestur OK | cincin mengembang | 輪 Cincin Cahaya | cincin ganda |

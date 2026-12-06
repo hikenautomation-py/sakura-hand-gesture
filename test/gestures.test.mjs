@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { G, T, classify, GestureStabilizer, heartCoreMargin } from '../src/gestures.js';
 import { makeHand, straight, curled, heartCurls } from './helpers.mjs';
@@ -114,4 +115,47 @@ test('stabilizer decays to idle when the hand disappears', () => {
   s.force(G.CORE, 0);
   assert.equal(s.decay(0, 900), G.CORE);
   assert.equal(s.decay(1000, 900), G.IDLE);
+});
+
+// Landmarks captured with MediaPipe from real photos of the hand this project
+// is tuned for (tools/landmark-probe.html -> test/fixtures). Synthetic poses
+// pinch to 0.03; a real finger heart sits at 0.30-0.46 because z is noisy.
+const realHands = JSON.parse(
+  readFileSync(new URL('./fixtures/real-hand-landmarks.json', import.meta.url), 'utf8'),
+);
+
+for (const sample of realHands) {
+  test(`real photo: ${sample.name} reads as ${sample.expect}`, () => {
+    const aspect = sample.width / sample.height;
+    const res = classify(sample.landmarks, aspect);
+    assert.equal(res.id, G[sample.expect.toUpperCase()]);
+  });
+}
+
+test('a real finger heart crosses the tips and scores above a shrug', () => {
+  const hearts = realHands.filter((s) => s.expect === 'heart');
+  let loose = 0;
+  for (const sample of hearts) {
+    const res = classify(sample.landmarks, sample.width / sample.height);
+    if (res.metrics.pinch > T.pinch) loose++;
+    assert.ok(res.metrics.pinch < T.deepPinch, `${sample.name} pinch ${res.metrics.pinch}`);
+    assert.ok(res.metrics.crossOver > 0, `${sample.name} crosses the tips`);
+    assert.ok(res.score > 0.3, `${sample.name} scores ${res.score}`);
+  }
+  assert.ok(loose > 0, 'at least one real heart is looser than the tight-pinch threshold');
+});
+
+test('a thumbs-up does not cross the tips, so a loose pinch is not enough', () => {
+  const thumbs = realHands.find((s) => s.expect === 'core');
+  const res = classify(thumbs.landmarks, thumbs.width / thumbs.height);
+  assert.ok(res.metrics.pinch < T.deepPinch, 'it is close enough to fool a bare pinch test');
+  assert.ok(res.metrics.crossOver < 0, 'but the index stops behind the thumb tip');
+  assert.ok(res.metrics.indexPalmAngle > T.indexAlongPalm, 'and sticks out sideways');
+});
+
+test('a folded index misread as straight is not a beam', () => {
+  const thumbs = realHands.find((s) => s.expect === 'core');
+  const res = classify(thumbs.landmarks, thumbs.width / thumbs.height);
+  assert.equal(res.metrics.ext[1], true, 'the raw straightness test is fooled');
+  assert.notEqual(res.id, G.BEAM, 'the palm-axis check saves it');
 });
