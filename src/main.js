@@ -485,25 +485,34 @@ function animate(now) {
     breath,
     // Halo mengikuti pusat formasi: telapak, kecuali saat standby (Saturnus).
     glowAt: gesture === G.IDLE ? { x: 0, y: e.h * 0.1 * 0.6 } : { x: px * 0.6, y: py * 0.6 },
+    // Sebaran (jari terbuka) sengaja melewati tepi layar supaya ledakannya
+    // terasa lepas. Hanya formasi ini yang bebas dari jepitan bingkai.
+    noClamp: gesture === G.ORBIT,
     coreFocus: gesture === G.CORE || gesture === G.HEART ? 1 : 0,
     calm: reduceMotion.matches ? 0 : 1,
   };
 
   buildFormation(gesture, field.targets, ctx);
-  clampToFrame(field.targets, field.count, e);
+  // Jari terbuka = ledakan keluar layar; semua formasi lain tetap dijepit.
+  if (gesture !== G.ORBIT) clampToFrame(field.targets, field.count, e);
   field.update(step, time, ctx, camera);
 
   core.position.x += (px * 0.7 - core.position.x) * Math.min(1, step * 2.4);
   core.position.y += (py * 0.7 - core.position.y) * Math.min(1, step * 2.4);
 
   flash = Math.max(0, flash - step * 1.9);
-  bloom.strength = 0.6 + flash * 0.5 + glowBeat * 0.2 + breath * 0.12;
+  // Saat inti mengembang, kelopak memenuhi cakram lebih tebal sehingga bloom
+  // menumpuk dan inti tampak putih menyilaukan. Karena itu kekuatan bloom
+  // diturunkan dan ambangnya dinaikkan mengikuti napas: hanya kelopak paling
+  // terang yang masih berpendar.
+  bloom.strength = 0.56 + flash * 0.5 + glowBeat * 0.2 - 0.2 * breath;
+  bloom.threshold = 0.58 + 0.12 * breath;
 
   // Cahaya di telapak ikut ritme gesturnya: bernapas saat genggam, berdenyut
   // saat hati. Di gestur lain diredupkan supaya sebaran tidak punya "inti"
   // palsu di tengah layar.
   core.intensity =
-    gesture === G.CORE ? 16 + 34 * breath : gesture === G.HEART ? 8 + 9 * beat : 3;
+    gesture === G.CORE ? 18 - 9 * breath : gesture === G.HEART ? 8 + 9 * beat : 3;
 
   if (mode === 'real' && tracker.started) {
     statusTimer += dt;

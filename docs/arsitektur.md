@@ -32,7 +32,8 @@ tanpa browser dan tanpa webcam.
    `z = 0`), `breath`, `beat`, dan `coreFocus`.
 5. `buildFormation(gesture, field.targets, ctx)` mengisi target posisi.
 6. `field.update(dt, time, ctx, camera)` menggerakkan tiap kelopak menuju target
-   dengan spring, menambahkan rotasi dan glow, lalu menulis matriks instance.
+   dengan spring, menjepit posisi hasil gerak ke dalam bingkai (`softLimit()`),
+   menambahkan rotasi dan glow, lalu menulis matriks instance.
 7. `main.js` memperbarui intensitas bloom, posisi `core` (sumber cahaya di
    telapak), status UI, dan FPS.
 
@@ -84,15 +85,26 @@ Tiga lapis penjagaan:
    Saturnus menurut rasio bingkai (`ringFill` 50% lebar untuk lanskap, 78% untuk
    portrait, tinggi dibatasi `bounds.h / 2.6`).
 4. `clampToFrame()` menjepit setiap target sesudah formasi dihitung, dengan
-   batas yang menyusut untuk kelopak yang lebih dekat ke kamera. Ini lapis
-   terakhir: tiga lapis di atas memperkirakan ukuran, lapis ini memastikan tidak
-   ada satu kelopak pun yang keluar bingkai di viewport mana pun.
+   batas yang menyusut untuk kelopak yang lebih dekat ke kamera.
+5. `softLimit()` di dalam `field.update()` menjepit posisi sesudah pegas
+   bergerak. Formasi yang targetnya berpindah cepat (pusaran, komet) membuat
+   pegas tertinggal di luar bingkai walau targetnya sudah dijepit, jadi batas
+   target saja tidak cukup. Batas ini halus: kelopak ditarik kembali bertahap
+   mulai 88% batas, sehingga tidak muncul dinding rata di pinggir layar.
+
+Dua lapis terakhir itu jaring pengaman: tiga lapis pertama memperkirakan ukuran,
+dua lapis ini memastikan tidak ada satu kelopak pun yang keluar bingkai di
+viewport mana pun.
 
 Verifikasi tidak dilakukan dengan mata saja: test memproyeksikan target ke ruang
 layar dan memastikan `off == 0` dan lebar sebaran berada di antara 1.2 dan 1.8
 kali lebar bingkai. Sapuan 8 formasi di 1440x900 dan 375x812 juga dijalankan di
-browser sungguhan lewat proyeksi `field.pos`: hasil terakhir `off = 0` untuk
-semua formasi, margin bawah 14% sampai 61% tinggi layar.
+browser sungguhan, dengan probe `requestAnimationFrame` yang memproyeksikan
+`field.pos` setiap frame termasuk saat peralihan gestur. Hasil terakhir: kelopak
+terluar tetap 16 sampai 360 px dari tepi kiri dan kanan di layar 375 px, 39
+sampai 1398 px di layar 1440 px, dan tidak ada frame dengan kelopak di luar
+bingkai. Batas bawah terjauh 787 px dari 812 (26 px sisa) di ponsel dan 879 px
+dari 900 di desktop, jadi tidak ada kesan terpotong di bawah.
 
 ## Spring dan boom
 

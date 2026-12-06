@@ -194,3 +194,31 @@ Banyak VPS sudah menjalankan Caddy atau Nginx untuk layanan lain. Cukup tambah
 satu blok `server`/site baru yang menunjuk ke direktori statis. Tidak perlu port
 aplikasi, karena tidak ada proses Node yang harus hidup terus: `server.mjs` hanya
 untuk pengembangan lokal.
+
+Kalau Caddy di VPS itu berjalan di dalam Docker (pola yang umum: satu folder
+`/opt/stack` berisi `compose.yml` dan `Caddyfile`, semua situs dilayani satu
+kontainer Caddy), cukup dua langkah:
+
+1. Salin berkas situs ke host, di luar folder konfigurasi:
+
+   ```bash
+   rsync -av --delete index.html styles.css src vendor models \
+     root@IP_VPS:/opt/stack/sites/sakura/
+   ```
+
+2. Tambahkan satu site block di `Caddyfile`, lalu muat ulang tanpa mematikan
+   layanan lain:
+
+   ```bash
+   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+   ```
+
+   Blok itu memakai `root * /srv/sakura` bila folder `sites/` di-mount ke `/srv/`
+   di dalam kontainer, seperti contoh resep Caddy di atas. Header cache, `gzip`,
+   dan tipe `application/wasm` tetap perlu, karena kontainer Caddy tidak mengatur
+   itu sendiri.
+
+Varian tanpa domain tetap mungkin: `sakura.IP-DENGAN-TITIK.sslip.io` mengarah ke
+IP itu tanpa mengubah DNS, dan Let's Encrypt menerbitkan sertifikatnya lewat
+HTTP. Dengan begitu demo bisa dibuka dari browser mana pun, termasuk dari ponsel,
+dan kamera tetap diizinkan karena asalnya HTTPS.

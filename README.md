@@ -26,7 +26,9 @@ npm start          # server statis di http://localhost:5173
 Buka `http://localhost:5173`, klik **Nyalakan Kamera**, izinkan akses kamera.
 Butuh HTTPS atau `localhost`. Itu aturan browser (`getUserMedia` hanya hidup di
 secure context), bukan pengaturan proyek. Untuk membuka dari HP atau lewat
-internet, lihat [docs/hosting-vps.md](docs/hosting-vps.md).
+internet, lihat [docs/hosting-vercel.md](docs/hosting-vercel.md) (paling cepat:
+import repo ke Vercel) atau [docs/hosting-vps.md](docs/hosting-vps.md) kalau mau
+server sendiri.
 
 Tanpa kamera: **Lihat Demo** menjalankan gestur otomatis.
 
@@ -97,6 +99,7 @@ tools/measure-frames.py  pengukur denyut dari rekaman frame
 vendor/               three.js, MediaPipe WASM + bundle, font woff2
 models/               hand_landmarker.task (7.8 MB)
 docs/                 arsitektur, gestur & animasi, hosting
+vercel.json           konfigurasi deploy statis di Vercel (tanpa build)
 ```
 
 Klasifikasi gestur dan formasi sengaja bebas DOM/Three supaya bisa diuji di Node.
@@ -161,6 +164,8 @@ determinisme formasi, ritme napas/denyut, dan perilaku panel ajari gestur.
   batas modul, dan cara menguji tanpa browser.
 - [docs/gestur-dan-animasi.md](docs/gestur-dan-animasi.md): aturan klasifikasi,
   ritme napas dan denyut, transisi, ajari gestur, angka tuning.
+- [docs/hosting-vercel.md](docs/hosting-vercel.md): deploy dari repo GitHub ke
+  Vercel tanpa build, header MIME yang dipakai, batas paket Hobby.
 - [docs/hosting-vps.md](docs/hosting-vps.md): syarat hosting (HTTPS wajib untuk
   kamera), ukuran transfer, resep Caddy dan Nginx, pemeriksaan setelah deploy.
 

@@ -2,6 +2,19 @@ import * as THREE from 'three';
 
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
+/**
+ * Tarik nilai ke dalam -lim..lim tanpa sudut tajam.
+ *
+ * Dipakai untuk kelopak yang lewat tepi: nilainya ditarik bertahap mulai 88%
+ * batas, jadi tidak ada dinding rata yang terlihat di pinggir layar.
+ */
+function softLimit(v, lim) {
+  const knee = 0.88 * lim;
+  const a = Math.abs(v);
+  if (a <= knee) return v;
+  const span = lim - knee;
+  return Math.sign(v) * (knee + span * Math.tanh((a - knee) / span));
+}
 
 /** Deterministic per-petal random. */
 function rand(i, salt = 0) {
@@ -238,6 +251,11 @@ export class SakuraField {
     // berhenti melayang dan berputar sendiri, tapi formasinya tetap mengikuti
     // tangan dan tetap bernapas/berdenyut karena ritme itu yang jadi isi app.
     const calm = ctx && typeof ctx.calm === 'number' ? ctx.calm : 1;
+    const bounds = ctx && ctx.bounds;
+    // Sebaran (jari terbuka) boleh keluar layar: jangan ditarik lagi oleh
+    // batas lunak di bawah, kalau tidak ledakannya kembali tertahan kotak.
+    const noClamp = !!(ctx && ctx.noClamp);
+    const camZ = (ctx && ctx.camZ) || 6.6;
 
     this.camQ.copy(camera.quaternion);
     const motionAlign = this.formation === 'comet' || this.formation === 'beam';
@@ -294,6 +312,14 @@ export class SakuraField {
         pz += vz * dt;
       }
 
+      if (bounds && !noClamp) {
+        // Target sudah dijepit di main.js, tetapi pusaran dan comet memindahkan
+        // target tiap frame sehingga pegas sempat tertinggal di luar bingkai.
+        const near = Math.min(1, Math.max(0.6, (camZ - pz) / camZ));
+        px = softLimit(px, (bounds.w - 0.1) * near);
+        py = softLimit(py, (bounds.h - 0.1) * near);
+      }
+
       pos[i3] = px;
       pos[i3 + 1] = py;
       pos[i3 + 2] = pz;
@@ -332,8 +358,8 @@ export class SakuraField {
         (1 +
           0.18 * Math.sin(t * 2 + this.phase[i]) +
           Math.min(0.35, speed * 0.035) +
-          0.16 * beat +
-          0.1 * breath);
+          0.16 * beat -
+          0.04 * breath);
       this.dummy.position.set(px, py, pz);
       this.dummy.quaternion.copy(this.qBillboard);
       this.dummy.scale.set(s, s, s);
@@ -352,6 +378,8 @@ export class SakuraField {
       const ga = (ctx && ctx.glowAt) || { x: ctx.palm.x * 0.6, y: ctx.palm.y * 0.6 };
       this.glow.position.x += (ga.x - this.glow.position.x) * Math.min(1, dt * 2);
       this.glow.position.y += (ga.y - this.glow.position.y) * Math.min(1, dt * 2);
+      // Halo ikut membesar saat mengembang, tapi lihat opacity di bawah:
+      // pertumbuhan itu tidak boleh ikut menambah kecerahan.
       const pulse = 1 + 0.05 * Math.sin(t * 2.2) + 0.32 * beat + 0.12 * breath;
       const gs = 7 * pulse * (0.42 + 0.58 * cf);
       this.glow.scale.set(gs, gs, 1);
@@ -359,9 +387,13 @@ export class SakuraField {
     this.dust.rotation.y += dt * 0.012;
     this.dust.rotation.x = Math.sin(t * 0.05) * 0.05;
     this.glow.material.opacity =
-      0.05 + 0.09 * cf + 0.04 * Math.sin(t * 1.7) + 0.17 * beat + 0.05 * breath;
+      0.05 +
+      0.09 * cf +
+      0.04 * Math.sin(t * 1.7) +
+      0.17 * beat -
+      0.03 * cf * breath;
     // Ritme di material: kelopak menyala mengikuti denyut (hati) atau napas
     // (genggam), jadi keduanya terbaca dari seberang ruangan.
-    this.mesh.material.emissiveIntensity = 0.2 + 0.36 * beat + 0.09 * breath;
+    this.mesh.material.emissiveIntensity = 0.24 + 0.36 * beat - 0.06 * breath;
   }
 }

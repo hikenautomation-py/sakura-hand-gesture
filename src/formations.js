@@ -147,7 +147,9 @@ export function buildFormation(id, out, ctx) {
       break;
   }
 
-  fitInside(out, count, ctx);
+  // Sebaran (jari terbuka) dibiarkan melewati tepi layar, jadi jangan
+  // diperkecil lagi di sini; formasi lain tetap diskalakan agar utuh.
+  if (!ctx.noClamp) fitInside(out, count, ctx);
   return out;
 }
 
@@ -327,36 +329,38 @@ function core(out, ctx, palm, time) {
 
 function orbit(out, ctx, palm, scale, roll, time) {
   const { count } = ctx;
-  // "Sakura menyebar": bukan cincin gemuk di depan telapak, tapi kelopak yang
-  // menyebar memenuhi seluruh bingkai layar. ctx.bounds = half extents kamera.
+  // "Sakura menyebar": ledakan kelopak dari inti. Sebaran ini sengaja melewati
+  // tepi layar supaya terasa lepas (ctx.noClamp -> tidak dijepit bingkai), dan
+  // bentuknya radial murni, bukan isi persegi: sisi lurus plus jepitan bingkai
+  // itulah yang sebelumnya membuat sebaran terbaca seperti kotak.
   const b = ctx.bounds || { w: 3.6, h: 2.2 };
   // bounds diukur pada bidang asal; kelopak duduk di z < 0 (lebih dekat kamera),
   // jadi bidang pandang di kedalaman itu justru lebih sempit -> radius dikoreksi
-  // turun, bukan naik, supaya tidak ada kelopak yang lolos keluar bingkai.
+  // turun, bukan naik, supaya ledakannya tidak melebar tanpa kendali.
   const depth = Math.max(0.78, 1 - 0.9 / Math.max(1.5, ctx.camZ || 6));
   const grow = 0.94 + 0.06 * (scale || 1);
-  const RX = Math.max(2.4, b.w) * 0.9 * grow * depth;
-  // Sisi vertikal sengaja di bawah 1.0: sebelumnya kelopak menyentuh tepi atas
-  // dan bawah lalu terasa terpotong. Sekarang selalu ada margin napas.
-  const RY = Math.max(1.6, b.h) * 0.8 * grow * depth;
+  // Radius mengikuti bingkai (1.35 x half extent): keempat tepi jelas terlewati
+  // dan sudut layar tetap kosong, persis sebaran ledakan. Faktor yang sama untuk
+  // x dan y supaya di layar tegak tidak jadi gepeng dan tidak menghambur terlalu
+  // jauh sampai setengah kelopak terbuang di luar pandangan.
+  const RX = (b.w || 2.4) * 1.35 * grow * depth;
+  const RY = (b.h || 2.2) * 1.35 * grow * depth;
 
   for (let i = 0; i < count; i++) {
-    // "Menyebar di layar" = rata ke seluruh bingkai, sudut termasuk. Sebaran
-    // radial membuat tepi dan sudut selalu kosong (paling banter mengisi elips
-    // di dalam bingkai), dan kalau radiusnya digepengkan jadi bentuk persegi
-    // malah muncul celah silang di tengah. Jadi: titik acak merata di seluruh
-    // bingkai, digeser sedikit ke pinggir supaya bagian tengah terasa lapang.
-    const q1 = rand(i, 61) * 2 - 1;
-    const q2 = rand(i, 67) * 2 - 1;
-    const ex = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.85);
-    const x = ex(q1) * RX;
-    const y = ex(q2) * RY * 0.95;
+    // Sudut disebar dengan golden angle (tidak pernah bergaris), radius diakar
+    // supaya kerapatan merata per luas, lalu ujungnya ditarik ke tepi supaya
+    // intinya lapang dan yang paling jauh terasa meledak keluar layar.
+    const a = i * GOLDEN * 1.6 + (rand(i, 61) - 0.5) * 0.9;
+    const u = Math.sqrt(0.04 + 0.96 * rand(i, 67));
+    const r = u * (0.45 + 0.55 * u);
+    const x = Math.cos(a) * RX * r;
+    const y = Math.sin(a) * RY * r;
     const rr = Math.hypot(x / RX, y / RY);
-    const z = (rand(i, 1) - 0.5) * 1.2 - 0.6 * rr;
+    const z = (rand(i, 1) - 0.5) * 1.6 - 0.5 * rr;
     const p = rotZ({ x, y, z }, roll * 0.12);
-    // Digeser sedikit ke atas: telapak yang rendah tidak boleh mendorong
-    // kelopak sampai terpotong di tepi bawah layar.
-    set(out, i, palm.x * 0.22 + p.x, palm.y * 0.12 + p.y + (b.h || 2.2) * 0.09, p.z);
+    // Sedikit di atas pusat telapak: tangan yang rendah tetap punya ruang
+    // ledakan ke bawah tanpa mendorong seluruh sebaran turun.
+    set(out, i, palm.x * 0.18 + p.x, palm.y * 0.1 + p.y + (b.h || 2.2) * 0.02, p.z);
   }
 }
 
