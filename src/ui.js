@@ -58,7 +58,7 @@ const ORDER = [G.IDLE, G.ORBIT, G.COMET, G.HEART, G.BEAM, G.CORE, G.RING, G.VORT
 
 const HINTS = {
   [G.COMET]: 'dua jari rapat',
-  [G.HEART]: 'ibu jari + telunjuk',
+  [G.HEART]: 'telunjuk menyilang ibu jari',
   [G.ORBIT]: 'telapak terbuka',
   [G.BEAM]: 'telunjuk menunjuk',
   [G.RING]: 'gestur OK',
